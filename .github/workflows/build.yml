@@ -1,4 +1,4 @@
-name: Build Jarvis Mehroz APK
+name: Build Jarvis APK
 
 on:
   push:
@@ -19,97 +19,124 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@v3
+    - name: Setup Android SDK
+      uses: android-actions/setup-android@v3
 
-    - name: Generate Jarvis Complete Android Project
+    - name: Generate Jarvis Complete Project
       run: |
+        rm -rf app
         mkdir -p app/src/main/java/com/mehroz/jarvis
+        mkdir -p app/src/main/res/layout
         mkdir -p app/src/main/res/values
+        mkdir -p app/src/main/res/drawable
 
-        # 1. Settings Gradle
-        cat << 'EOF' > settings.gradle.kts
-        pluginManagement {
-            repositories {
-                google()
-                mavenCentral()
-                gradlePluginPortal()
-            }
-        }
-        dependencyResolutionManagement {
-            repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+        # Root build.gradle
+        cat << 'EOF' > build.gradle
+        buildscript {
             repositories {
                 google()
                 mavenCentral()
             }
+            dependencies {
+                classpath 'com.android.tools.build:gradle:8.2.2'
+                classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.22'
+            }
         }
+        allprojects {
+            repositories {
+                google()
+                mavenCentral()
+            }
+        }
+        EOF
+
+        # settings.gradle
+        cat << 'EOF' > settings.gradle
+        include ':app'
         rootProject.name = "JarvisMehroz"
-        include(":app")
         EOF
 
-        # 2. Root build.gradle
-        cat << 'EOF' > build.gradle.kts
-        plugins {
-            id("com.android.application") version "8.2.2" apply false
-            id("org.jetbrains.kotlin.android") version "1.9.22" apply false
-        }
-        EOF
-
-        # 3. App build.gradle
-        cat << 'EOF' > app/build.gradle.kts
-        plugins {
-            id("com.android.application")
-            id("org.jetbrains.kotlin.android")
-        }
+        # app/build.gradle
+        cat << 'EOF' > app/build.gradle
+        apply plugin: 'com.android.application'
+        apply plugin: 'kotlin-android'
 
         android {
-            namespace = "com.mehroz.jarvis"
-            compileSdk = 34
+            namespace 'com.mehroz.jarvis'
+            compileSdk 34
 
             defaultConfig {
-                applicationId = "com.mehroz.jarvis"
-                minSdk = 26
-                targetSdk = 34
-                versionCode = 1
-                versionName = "1.0"
+                applicationId "com.mehroz.jarvis"
+                minSdk 24
+                targetSdk 34
+                versionCode 1
+                versionName "1.0"
             }
 
+            buildTypes {
+                release {
+                    minifyEnabled false
+                }
+            }
             compileOptions {
-                sourceCompatibility = JavaVersion.VERSION_17
-                targetCompatibility = JavaVersion.VERSION_17
+                sourceCompatibility JavaVersion.VERSION_17
+                targetCompatibility JavaVersion.VERSION_17
             }
             kotlinOptions {
-                jvmTarget = "17"
+                jvmTarget = '17'
             }
         }
 
         dependencies {
-            implementation("androidx.core:core-ktx:1.12.0")
-            implementation("androidx.appcompat:appcompat:1.6.1")
-            implementation("com.google.android.material:material:1.11.0")
+            implementation 'androidx.core:core-ktx:1.12.0'
+            implementation 'androidx.appcompat:appcompat:1.6.1'
+            implementation 'com.google.android.material:material:1.10.0'
         }
         EOF
 
-        # 4. Android Manifest
+        # Icon Drawable (Arc Reactor Style)
+        cat << 'EOF' > app/src/main/res/drawable/ic_jarvis_core.xml
+        <vector xmlns:android="http://schemas.android.com/apk/res/android"
+            android:width="120dp"
+            android:height="120dp"
+            android:viewportWidth="100"
+            android:viewportHeight="100">
+            <path
+                android:fillColor="#060A10"
+                android:pathData="M0,0h100v100h-100z" />
+            <path
+                android:strokeColor="#00F0FF"
+                android:strokeWidth="4"
+                android:pathData="M50,15 A35,35 0 1,0 50,85 A35,35 0 1,0 50,15" />
+            <path
+                android:strokeColor="#00F0FF"
+                android:strokeWidth="2"
+                android:pathData="M50,28 A22,22 0 1,0 50,72 A22,22 0 1,0 50,28" />
+            <path
+                android:fillColor="#00F0FF"
+                android:pathData="M50,42 A8,8 0 1,0 50,58 A8,8 0 1,0 50,42" />
+        </vector>
+        EOF
+
+        # Manifest
         cat << 'EOF' > app/src/main/AndroidManifest.xml
         <?xml version="1.0" encoding="utf-8"?>
         <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
             <uses-permission android:name="android.permission.RECORD_AUDIO" />
             <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-            <uses-permission android:name="android.permission.READ_CALL_LOG" />
-            <uses-permission android:name="android.permission.RECEIVE_SMS" />
-            <uses-permission android:name="android.permission.BATTERY_STATS" />
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
             <application
                 android:allowBackup="true"
+                android:icon="@drawable/ic_jarvis_core"
                 android:label="JARVIS"
+                android:roundIcon="@drawable/ic_jarvis_core"
                 android:supportsRtl="true"
                 android:theme="@style/Theme.AppCompat.NoActionBar">
-                
                 <activity
                     android:name=".MainActivity"
-                    android:exported="true">
+                    android:exported="true"
+                    android:screenOrientation="portrait">
                     <intent-filter>
                         <action android:name="android.intent.action.MAIN" />
                         <category android:name="android.intent.category.LAUNCHER" />
@@ -119,31 +146,103 @@ jobs:
         </manifest>
         EOF
 
-        # 5. MainActivity.kt (Sci-Fi Neon Theme & Logic)
+        # Colors & Strings
+        cat << 'EOF' > app/src/main/res/values/colors.xml
+        <?xml version="1.0" encoding="utf-8"?>
+        <resources>
+            <color name="bg_dark">#060A10</color>
+            <color name="neon_cyan">#00F0FF</color>
+            <color name="text_white">#FFFFFF</color>
+        </resources>
+        EOF
+
+        cat << 'EOF' > app/src/main/res/values/strings.xml
+        <resources>
+            <string name="app_name">JARVIS</string>
+        </resources>
+        EOF
+
+        # Layout UI
+        cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+        <?xml version="1.0" encoding="utf-8"?>
+        <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#060A10"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="30dp"
+                android:text="J.A.R.V.I.S"
+                android:textColor="#00F0FF"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@id/tvTitle"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="5dp"
+                android:text="ONLINE • OWNER: MEHROZ"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <ImageView
+                android:id="@+id/ivOrb"
+                android:layout_width="160dp"
+                android:layout_height="160dp"
+                android:layout_centerInParent="true"
+                android:src="@drawable/ic_jarvis_core" />
+
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_above="@id/btnMic"
+                android:layout_marginBottom="40dp"
+                android:gravity="center"
+                android:text="Main tayyar hoon Mehroz, boliye..."
+                android:textColor="#FFFFFF"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/btnMic"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_alignParentBottom="true"
+                android:layout_marginBottom="25dp"
+                android:backgroundTint="#00F0FF"
+                android:text="🎙️ BOLIYE (MIC)"
+                android:textColor="#060A10"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </RelativeLayout>
+        EOF
+
+        # Kotlin Main Code
         cat << 'EOF' > app/src/main/java/com/mehroz/jarvis/MainActivity.kt
         package com.mehroz.jarvis
 
-        import android.Manifest
         import android.content.BroadcastReceiver
         import android.content.Context
         import android.content.Intent
         import android.content.IntentFilter
-        import android.graphics.Color
-        import android.graphics.drawable.GradientDrawable
         import android.os.BatteryManager
         import android.os.Bundle
         import android.speech.RecognitionListener
         import android.speech.RecognizerIntent
         import android.speech.SpeechRecognizer
         import android.speech.tts.TextToSpeech
-        import android.telephony.PhoneStateListener
-        import android.telephony.TelephonyManager
-        import android.view.Gravity
-        import android.view.View
         import android.view.animation.Animation
         import android.view.animation.ScaleAnimation
         import android.widget.Button
-        import android.widget.LinearLayout
+        import android.widget.ImageView
         import android.widget.TextView
         import androidx.appcompat.app.AppCompatActivity
         import androidx.core.app.ActivityCompat
@@ -152,79 +251,53 @@ jobs:
         class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
             private lateinit var tts: TextToSpeech
-            private var speechRecognizer: SpeechRecognizer? = null
-            private lateinit var statusText: TextView
-            private lateinit var responseText: TextView
-            private lateinit var micSphere: View
-            private val OWNER_NAME = "Mehroz"
+            private lateinit var recognizer: SpeechRecognizer
+            private lateinit var tvStatus: TextView
+            private lateinit var ivOrb: ImageView
+            private lateinit var btnMic: Button
+            private var lastBatteryLevel: Int = -1
 
             override fun onCreate(savedInstanceState: Bundle?) {
                 super.onCreate(savedInstanceState)
+                setContentView(R.layout.activity_main)
 
-                val rootLayout = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setBackgroundColor(Color.parseColor("#060A10"))
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    setPadding(40, 80, 40, 80)
-                }
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(
+                        android.Manifest.permission.RECORD_AUDIO,
+                        android.Manifest.permission.READ_PHONE_STATE
+                    ),
+                    101
+                )
 
-                val titleText = TextView(this).apply {
-                    text = "J.A.R.V.I.S"
-                    textSize = 28f
-                    setTextColor(Color.parseColor("#00F0FF"))
-                    gravity = Gravity.CENTER
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                }
-
-                statusText = TextView(this).apply {
-                    text = "System Online • Owner: $OWNER_NAME"
-                    textSize = 14f
-                    setTextColor(Color.parseColor("#80FFFFFF"))
-                    gravity = Gravity.CENTER
-                    setPadding(0, 10, 0, 80)
-                }
-
-                micSphere = View(this).apply {
-                    val shape = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(Color.parseColor("#002B36"))
-                        setStroke(8, Color.parseColor("#00F0FF"))
-                    }
-                    background = shape
-                    layoutParams = LinearLayout.LayoutParams(360, 360).apply {
-                        gravity = Gravity.CENTER
-                        setMargins(0, 40, 0, 80)
-                    }
-                }
-
-                responseText = TextView(this).apply {
-                    text = "Main tayyar hoon Mehroz, hukam karein..."
-                    textSize = 16f
-                    setTextColor(Color.WHITE)
-                    gravity = Gravity.CENTER
-                    setPadding(20, 20, 20, 40)
-                }
-
-                val micButton = Button(this).apply {
-                    text = "BOLIYE (MIC)"
-                    setTextColor(Color.BLACK)
-                    setBackgroundColor(Color.parseColor("#00F0FF"))
-                    setPadding(30, 15, 30, 15)
-                    setOnClickListener { startListening() }
-                }
-
-                rootLayout.addView(titleText)
-                rootLayout.addView(statusText)
-                rootLayout.addView(micSphere)
-                rootLayout.addView(responseText)
-                rootLayout.addView(micButton)
-
-                setContentView(rootLayout)
+                tvStatus = findViewById(R.id.tvStatus)
+                ivOrb = findViewById(R.id.ivOrb)
+                btnMic = findViewById(R.id.btnMic)
 
                 tts = TextToSpeech(this, this)
-                requestPermissions()
-                initCallListener()
-                registerBatteryReceiver()
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+
+                setupPulseAnimation()
+                registerBatteryMonitor()
+
+                btnMic.setOnClickListener {
+                    startListening()
+                }
+
+                setupSpeechListener()
+            }
+
+            private fun setupPulseAnimation() {
+                val pulse = ScaleAnimation(
+                    0.95f, 1.05f, 0.95f, 1.05f,
+                    Animation.RELATIVE_TO_SELF, 0.5f,
+                    Animation.RELATIVE_TO_SELF, 0.5f
+                ).apply {
+                    duration = 900
+                    repeatMode = Animation.REVERSE
+                    repeatCount = Animation.INFINITE
+                }
+                ivOrb.startAnimation(pulse)
             }
 
             override fun onInit(status: Int) {
@@ -234,125 +307,99 @@ jobs:
                 }
             }
 
-            private fun speak(message: String) {
-                responseText.text = message
-                animatePulse()
-                tts.speak(message, TextToSpeech.QUEUE_FLUSH, null, "JARVIS_VOICE")
-            }
-
-            private fun animatePulse() {
-                val scale = ScaleAnimation(1.0f, 1.25f, 1.0f, 1.25f, Animation.RELATIVE_TO_SELF, 0.5f, Animation.RELATIVE_TO_SELF, 0.5f).apply {
-                    duration = 400
-                    repeatCount = 3
-                    repeatMode = Animation.REVERSE
-                }
-                micSphere.startAnimation(scale)
+            private fun speak(text: String) {
+                tvStatus.text = text
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "JARVIS_ID")
             }
 
             private fun startListening() {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ur-PK")
-                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Mehroz, main sun rahi hoon...")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Mehroz, boliye...")
                 }
-                
-                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
-                speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+                recognizer.startListening(intent)
+                tvStatus.text = "Sun rahi hoon..."
+            }
+
+            private fun setupSpeechListener() {
+                recognizer.setRecognitionListener(object : RecognitionListener {
                     override fun onResults(results: Bundle?) {
                         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        val command = matches?.get(0)?.lowercase(Locale.ROOT) ?: ""
-                        handleAICommand(command)
+                        if (!matches.isNullOrEmpty()) {
+                            processCommand(matches[0].lowercase())
+                        }
                     }
-                    override fun onReadyForSpeech(params: Bundle?) { animatePulse() }
-                    override fun onError(error: Int) { responseText.text = "Aap ki awaz saaf nahi aayi..." }
+                    override fun onReadyForSpeech(params: Bundle?) {}
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
+                    override fun onError(error: Int) {
+                        tvStatus.text = "Samajh nahi aya, dobara boliye."
+                    }
                     override fun onPartialResults(partialResults: Bundle?) {}
                     override fun onEvent(eventType: Int, params: Bundle?) {}
                 })
-                speechRecognizer?.startListening(intent)
             }
 
-            private fun handleAICommand(command: String) {
-                if (command.contains("sir") && !command.contains("mehroz")) {
-                    speak("Mera Sir sirf Mehroz hai. Main sirf unke orders leti hoon.")
-                    return
-                }
-
+            private fun processCommand(cmd: String) {
                 when {
-                    command.contains("battery") || command.contains("charge") -> {
-                        val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-                        val batLevel = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                        speak("Mehroz, battery $batLevel percent hai.")
+                    cmd.contains("sir") && !cmd.contains("mehroz") -> {
+                        speak("Mera Sir sirf Mehroz hai. Main sirf unke orders leti hoon.")
                     }
-                    command.contains("kaise ho") || command.contains("hal") -> {
-                        speak("Main theek hoon Mehroz, aap batao aaj ka din kaisa raha?")
+                    cmd.contains("battery") -> {
+                        speak("Mehroz, battery $lastBatteryLevel percent hai.")
                     }
-                    command.contains("whatsapp") -> {
+                    cmd.contains("whatsapp") -> {
                         speak("WhatsApp open kar rahi hoon.")
                         packageManager.getLaunchIntentForPackage("com.whatsapp")?.let { startActivity(it) }
                     }
-                    command.contains("youtube") -> {
+                    cmd.contains("youtube") -> {
                         speak("YouTube chala rahi hoon.")
                         packageManager.getLaunchIntentForPackage("com.google.android.youtube")?.let { startActivity(it) }
                     }
+                    cmd.contains("kaise ho") || cmd.contains("kesi ho") -> {
+                        speak("Main theek hoon Mehroz, aap batao aaj ka din kaisa raha?")
+                    }
                     else -> {
-                        speak("Aap ne kaha: $command. Main is par kaam kar rahi hoon.")
+                        speak("Hukam karein Mehroz, main sun rahi hoon.")
                     }
                 }
             }
 
-            private fun registerBatteryReceiver() {
+            private fun registerBatteryMonitor() {
                 val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
                 registerReceiver(object : BroadcastReceiver() {
                     override fun onReceive(context: Context?, intent: Intent?) {
                         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                        lastBatteryLevel = level
                         if (level in 1..19) {
-                            speak("Mehroz, battery $level percent reh gayi hai, phone charge pe laga lein.")
+                            speak("Mehroz, battery $level percent reh gayi hai, charger connect kar lein.")
                         }
                     }
                 }, filter)
             }
 
-            private fun initCallListener() {
-                val tm = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-                tm.listen(object : PhoneStateListener() {
-                    override fun onCallStateChanged(state: Int, phoneNumber: String?) {
-                        if (state == TelephonyManager.CALL_STATE_RINGING) {
-                            speak("Mehroz, call aa rahi hai.")
-                        }
-                    }
-                }, PhoneStateListener.LISTEN_CALL_STATE)
-            }
-
-            private fun requestPermissions() {
-                val permissions = arrayOf(
-                    Manifest.permission.RECORD_AUDIO,
-                    Manifest.permission.READ_PHONE_STATE,
-                    Manifest.permission.READ_CALL_LOG,
-                    Manifest.permission.RECEIVE_SMS
-                )
-                ActivityCompat.requestPermissions(this, permissions, 101)
-            }
-
             override fun onDestroy() {
                 tts.stop()
                 tts.shutdown()
-                speechRecognizer?.destroy()
+                recognizer.destroy()
                 super.onDestroy()
             }
         }
         EOF
 
-    - name: Build APK with Gradle
+    - name: Grant Execute Permission to Gradle Wrapper
       run: |
         gradle wrapper --gradle-version 8.5
-        ./gradlew assembleDebug --no-daemon
+        chmod +x gradlew
 
-    - name: Upload Jarvis APK
+    - name: Build APK with Gradle
+      run: ./gradlew assembleDebug --stacktrace
+
+    - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
-        name: Jarvis-Mehroz-Debug-APK
+        name: Jarvis-Mehroz-App
         path: app/build/outputs/apk/debug/app-debug.apk

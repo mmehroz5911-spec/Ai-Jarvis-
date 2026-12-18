@@ -1,0 +1,13 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'com.jarvis.mehroz'
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.jarvis.mehroz"
+        minSdk 26
+        targetSdk 34
+    }
+}
